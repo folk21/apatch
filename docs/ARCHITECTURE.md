@@ -82,6 +82,25 @@ not executable instructions. A failed command, invalid verdict or changed
 source/index/branch/policy snapshot cannot be recorded as a passing review.
 The complete review verdict remains independent of GitHub approval and CI.
 
+### Advisory architecture and maintainability checks
+
+`mo_review/quality_scan.py` coordinates a bounded, read-only Python AST scan
+of `apatch_lib/`; `quality_architecture.py` owns import-edge checks,
+`quality_maintainability.py` owns complexity and duplication heuristics,
+`quality_models.py` holds scanner findings, and `quality_baseline.py` validates
+explicit fingerprint baselines.
+`scripts/review_quality.py` exposes the local scanner as an `apatch-json-v1`
+script provider with `architecture` and `maintainability` SARIF reports. The
+existing `review_normalizer.py` and `review_artifacts.py` own validation,
+source/policy snapshot binding, privacy and storage. A baseline suppresses
+matching historical candidates without hiding failed scans; the scanner
+reports versioned analyzer identity, thresholds and matched counts. Discovery
+of existing import cycles, long functions or numeric literals is advisory,
+not a new Git/CI/commit gate. Complexity is an approximate branch score;
+clone detection is exact AST-body matching rather than near-duplicate search.
+Follow-up Import Linter, Pylint, Radon, Ruff and jscpd analyses remain separate
+optional external tools and must not be advertised as already executed.
+
 ### Local evidence lifecycle
 
 The review pipeline has separate, opt-in boundaries:

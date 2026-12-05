@@ -28,6 +28,7 @@ case "${1:-regular}" in
             tests.test_document_frontmatter \
             tests.test_feature_traceability \
             tests.test_review_normalizer \
+            tests.test_quality_scan \
             tests.test_review_context \
             tests.test_review_evidence_api \
             tests.test_review_retention \

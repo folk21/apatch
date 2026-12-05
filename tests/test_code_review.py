@@ -82,6 +82,37 @@ class CodeReviewTests(LocalGitFixture):
                 self.assertIn("Project review_retention_", result.stderr)
                 self.project_config.write_text(original)
 
+    def test_architecture_quality_review_is_advisory_with_structured_evidence(self):
+        from tests._support import TOOL
+        source = self.root / "apatch_lib" / "mo_storage"
+        source.mkdir(parents=True)
+        (source / "api.py").write_text(
+            "from apatch_lib.mo_workflows import api\n"
+            "def check(value):\n    return value > 86400\n", encoding="utf-8")
+        reviewer = {
+            "id": "quality", "kind": "script", "report_format": "apatch-json-v1",
+            "command": [sys.executable, "-B", str(TOOL / "scripts" / "review_quality.py"),
+                        "--root", "."],
+            "scanners": [
+                {"id": "architecture", "format": "sarif-2.1.0", "required": False},
+                {"id": "maintainability", "format": "sarif-2.1.0", "required": False},
+            ],
+        }
+        self.configure_reviewers([reviewer], artifacts=True, required=False)
+        self.ready()
+        review = self.invoke_zip("op=REV", "skipApproves=true")
+        self.assertEqual(review.returncode, 0, review.stderr + review.stdout)
+        self.assertIn("Scanner architecture: FINDINGS", review.stdout)
+        self.assertIn("Scanner maintainability: FINDINGS", review.stdout)
+        directory, _ = self._artifact()
+        normalized = json.loads((directory / "quality.normalized.json").read_text())
+        self.assertEqual(normalized["verdict"], "PASS")
+        self.assertTrue({"ARCH001", "MAINT005"} <= {
+            rule["rule"] for item in normalized["findings"]
+            for rule in item["sources"]})
+        self.assertEqual(normalized["tools"][0]["required"], False)
+        self.assertEqual(normalized["snapshot"][0], "feature/test-local-handoff")
+
     def test_structured_review_persists_normalized_report_and_blocks_high_findings(self):
         scanners = [{"id": "bandit", "format": "bandit-json", "required": True}]
         report = {"id": "bandit", "status": "FINDINGS", "format": "bandit-json", "report": {

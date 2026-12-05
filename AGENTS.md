@@ -25,6 +25,12 @@ These rules govern code, tests, configuration, and documentation created or modi
 - **Focused decomposition.** Prefer short, cohesive files and functions. Treat growth beyond roughly 300 lines as a prompt to inspect responsibilities, not as an automatic or unsafe refactor requirement. Split by behavior and contracts, not arbitrary line counts.
 - **Pragmatic architecture.** Architectural cleanliness should support feature delivery, not dominate it. Prevent obvious new coupling, duplication, and brittle contracts when fixes are small and local, but do not delay functionality for ideal structure or turn a focused feature into a broad refactor. Address accumulated architectural debt in deliberately scoped redesign or refactoring work, without compromising correctness, safety, or stable interfaces.
 
+## Architecture review and continuous refactoring
+
+- Maintain the manually initiated, recurring [Architecture Review & Continuous Refactoring](docs/TECHNICAL_DEBT.md) maintenance umbrella. Use visual source inspection and independent model or human review, with static analysis as supporting evidence. Keep a prioritized backlog rather than automatically fixing every finding.
+- When preparing a substantial new sub-spec, propose an optional post-implementation architecture and maintainability review near the end of its plan, within the existing task ownership and sequencing rules in [SDD guidance](docs/specs/AGENTS.md). Do not automatically add a normative task, select a workstream, schedule a review, or authorize refactoring. Preserve the final canonical verification task and all existing safety and acceptance gates.
+- A review may conclude that no refactoring is warranted, update the backlog, or propose a separately authorized, narrowly scoped change. Prioritize confirmed material issues; do not pursue function complexity, file-size thresholds, or cosmetic lint findings solely to improve metrics.
+
 ## Reuse and readability
 
 - **DRY with ownership.** Consolidate duplicated behavior and validation in one well-named owner when the semantics genuinely match. Do not create premature abstractions or deduplicate superficially similar but different safety rules.

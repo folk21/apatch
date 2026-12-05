@@ -69,13 +69,14 @@ class RunnerScriptsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(args[:4], ["-B", "-m", "tests.timeout_runner", "-v"])
                 self.assertNotIn("discover", args)
-                self.assertEqual(len(args), 58)
+                self.assertEqual(len(args), 59)
                 self.assertEqual(len(args[4:]), len(set(args[4:])))
                 for required in (
                     "tests.test_spec_state",
                     "tests.test_document_frontmatter",
                     "tests.test_feature_traceability",
                     "tests.test_review_normalizer",
+                    "tests.test_quality_scan",
                     "tests.test_review_context",
                     "tests.test_review_evidence_api",
                     "tests.test_review_retention",
