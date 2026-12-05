@@ -140,6 +140,9 @@ def _execute(provider, workflow, diff_file: Path, bundle: str, cwd: Path, artifa
             normalized = normalize_report(workflow.root, provider, raw, digest,
                                           _snapshot(workflow))
             location = artifacts.save_normalized(provider.id, normalized)
+            for scanner in normalized["tools"]:
+                print(f"    Scanner {scanner['id']}: {scanner['status']} "
+                      f"({scanner['finding_count']} finding(s))", flush=True)
             warnings = sum(1 for item in normalized["tools"]
                            if item["status"] not in {"SUCCEEDED", "FINDINGS"})
             return {"id": provider.id, "kind": "script", "verdict": normalized["verdict"],

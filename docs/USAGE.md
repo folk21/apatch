@@ -360,6 +360,67 @@ failure guarantees. Review evidence may contain secrets: do not commit, copy
 into ZIP handoffs or disclose it without separate authorization. Neither
 local review evidence nor `STS` establishes live GitHub approval or CI status.
 
+### Architecture and maintainability diagnostics for apatch source
+
+The `apatch` source checkout includes a read-only, optional Python AST reviewer.
+It reports `architecture` and `maintainability` as **separate** scanners using
+existing structured `REV` capture and normalization. No additional runtime
+packages or network access are needed. It detects selected forbidden owner
+imports (`mo_storage`/`mo_git` into workflow or presentation), `mo_*` import
+cycles, modules over 500 lines, functions with an **approximate** branch score
+over 15, functions over 100 lines, exact large function-body duplicates, and
+numeric comparison literals. These are review candidates, not automatically
+refactoring instructions or verified behavioral defects. It is not equivalent
+to Import Linter, Pylint, Radon, jscpd, Ruff or Semgrep; deeper checks with
+those tools can be configured independently after policy calibration.
+
+For a source checkout, add this *advisory* provider to the target-local
+`.apatch/config.yaml` (alongside its existing `checks` and other reviewers):
+
+```yaml
+review_required: false
+review_allow_without_chk: true
+review_artifacts_enabled: true
+reviewers:
+  - id: quality
+    kind: script
+    command: ["python3", "-B", "scripts/review_quality.py", "--root", "."]
+    report_format: apatch-json-v1
+    scanners:
+      - {id: architecture, format: sarif-2.1.0, required: false}
+      - {id: maintainability, format: sarif-2.1.0, required: false}
+```
+
+Run `apatch op=REV` for a standalone diagnostic when unchecked mode is
+explicitly enabled, or after `CHK` for verified input. Configuring this
+advisory-only reviewer does **not** satisfy the intent of a mandatory
+independent security/correctness review: preserve required reviewers and
+`review_required` policy when combining tools. Normalized reports are stored
+privately under ignored `.apatch/reviews/` with tool statuses, source lines,
+finding provenance, snapshot evidence and baseline deltas. The `REV` console
+also prints each scanner's status and finding count. Failure to parse source,
+invalid baseline or truncation produces a nonzero scanner exit, not empty
+passing evidence. This provider scans local Python source and does not invoke
+configured external tools.
+
+To inspect the full candidate set or propose a baseline **outside** `REV`:
+
+```bash
+python3 -B scripts/review_quality.py --root .
+python3 -B scripts/review_quality.py --root . --emit-baseline
+python3 -B scripts/review_quality.py --root . --baseline docs/quality-baseline.json
+```
+
+`--emit-baseline` prints a versioned, sorted JSON list of SHA-256 fingerprints;
+it does **not** write a file. Review the candidate report and explicitly save
+and approve an appropriate baseline before using `--baseline` with the `REV`
+provider. Supply it as an extra pair of command arguments. The baseline must
+be an existing, regular, non-symlinked, repository-relative JSON file. Matching
+candidates are excluded from new findings but their counts remain in raw
+SARIF `properties`; new or changed diagnostics remain visible. Existing
+baselines do not endorse those findings or waive safety checks. Never generate
+a baseline inside `REV`, since that would mutate the checked snapshot.
+
 ### Deferred canonical checks in LOOSE
 
 The project may choose the first action that must require checked evidence:
